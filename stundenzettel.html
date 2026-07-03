@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Stundenzettel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --loden: #3E4F32;
+    --loden-dark: #2B3623;
+    --oat: #EFE8D8;
+    --oat-light: #F7F3E9;
+    --rust: #A85A2A;
+    --gold: #B08D2B;
+    --ink: #2A2620;
+    --line: #D9CFB8;
+    --red: #9C4130;
+  }
+  *{ box-sizing: border-box; }
+  html,body{ margin:0; padding:0; }
+  body{
+    background: var(--oat-light);
+    color: var(--ink);
+    font-family: 'IBM Plex Sans', sans-serif;
+    padding: 0 0 60px 0;
+    min-height: 100vh;
+  }
+  header{
+    background: var(--loden);
+    color: var(--oat-light);
+    padding: 28px 20px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after{
+    content: "";
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 6px;
+    background-image: repeating-linear-gradient(90deg, var(--rust) 0 10px, transparent 10px 20px);
+    opacity: 0.85;
+  }
+  header h1{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1.7rem;
+    margin: 0 0 2px 0;
+    letter-spacing: 0.2px;
+  }
+  header p{
+    margin: 0;
+    font-size: 0.85rem;
+    opacity: 0.75;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .wrap{
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 0 16px;
+  }
+  .card{
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+    margin-top: 18px;
+  }
+  .card h2{
+    font-family: 'Fraunces', serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin: 0 0 14px 0;
+    color: var(--loden-dark);
+  }
+  .row{
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .field{ flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .field label{
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #7A7461;
+    font-weight: 500;
+  }
+  input[type="date"], input[type="time"], input[type="number"]{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1rem;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--oat-light);
+    color: var(--ink);
+    width: 100%;
+  }
+  input:focus{ outline: 2px solid var(--rust); outline-offset: 1px; }
+  .wage-row{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:0.8rem;
+    color:#7A7461;
+    margin-bottom: 14px;
+  }
+  .wage-row input{ width: 80px; padding: 6px 8px; font-size: 0.9rem; }
+  button{
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+    border: none;
+    border-radius: 7px;
+    padding: 12px 16px;
+    cursor: pointer;
+  }
+  .btn-primary{
+    background: var(--rust);
+    color: #fff;
+    width: 100%;
+  }
+  .btn-primary:active{ background: #8f4a21; }
+  .btn-secondary{
+    background: var(--oat-light);
+    color: var(--loden-dark);
+    border: 1px solid var(--line);
+    flex: 1;
+  }
+  .btn-secondary:active{ background: var(--oat); }
+  .hint{
+    font-size: 0.82rem;
+    color: #7A7461;
+    margin: 0 0 12px 0;
+    line-height: 1.4;
+  }
+  .preview{
+    margin-top: 4px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--loden-dark);
+    min-height: 1.2em;
+  }
+  .entry{
+    display:flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 11px 0;
+    border-bottom: 1px dashed var(--line);
+  }
+  .entry:last-child{ border-bottom: none; }
+  .entry-left{ display:flex; flex-direction: column; gap: 2px; }
+  .entry-date{
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 0.95rem;
+  }
+  .entry-time{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+    color: #7A7461;
+  }
+  .entry-right{ display:flex; align-items:center; gap: 12px; }
+  .entry-money{
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    color: var(--gold);
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  .del-btn{
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--red);
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    font-size: 1rem;
+    line-height: 1;
+    padding: 0;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .month-block{ margin-bottom: 22px; }
+  .month-block:last-child{ margin-bottom: 0; }
+  .month-title{
+    font-family: 'Fraunces', serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--loden-dark);
+    display:flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid var(--loden);
+    padding-bottom: 6px;
+    margin-bottom: 4px;
+  }
+  .month-total{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--rust);
+  }
+  .empty{
+    text-align:center;
+    color: #A69C7F;
+    font-size: 0.9rem;
+    padding: 20px 0;
+  }
+  .summary-strip{
+    display:flex;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .summary-box{
+    flex:1;
+    background: var(--loden);
+    color: var(--oat-light);
+    border-radius: 10px;
+    padding: 14px;
+    text-align:center;
+  }
+  .summary-box .num{
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.3rem;
+    font-weight: 600;
+  }
+  .summary-box .lbl{
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
+  footer{
+    text-align:center;
+    font-size: 0.72rem;
+    color: #A69C7F;
+    margin-top: 26px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Stundenzettel</h1>
+    <p id="todayLabel">—</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>Neuer Eintrag</h2>
+    <div class="wage-row">
+      Stundenlohn:
+      <input type="number" id="wageInput" step="0.01" min="0">
+      <span>€ / Std.</span>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="dateInput">Datum</label>
+        <input type="date" id="dateInput">
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="startInput">Beginn</label>
+        <input type="time" id="startInput">
+      </div>
+      <div class="field">
+        <label for="endInput">Ende</label>
+        <input type="time" id="endInput">
+      </div>
+      <div class="field">
+        <label for="breakInput">Pause (Min.)</label>
+        <input type="number" id="breakInput" min="0" step="5" value="0">
+      </div>
+    </div>
+    <div class="preview" id="previewText"></div>
+    <br>
+    <button class="btn-primary" id="addBtn">Eintrag speichern</button>
+  </div>
+
+  <div class="summary-strip" id="summaryStrip"></div>
+
+  <div class="card">
+    <h2>Übersicht</h2>
+    <div id="entriesContainer"></div>
+  </div>
+
+  <div class="card">
+    <h2>Daten sichern & übertragen</h2>
+    <p class="hint">Speichert alle Einträge in einer Datei, die du z. B. per AirDrop oder E-Mail auf ein anderes Gerät bringen kannst.</p>
+    <div class="row">
+      <button class="btn-secondary" id="exportBtn" type="button">Datei exportieren</button>
+      <button class="btn-secondary" id="importBtn" type="button">Datei importieren</button>
+    </div>
+    <input type="file" id="importFile" accept="application/json" style="display:none">
+    <div class="preview" id="importStatus"></div>
+  </div>
+
+  <footer>Deine Daten bleiben lokal in diesem Browser gespeichert. Für Backups oder einen Geräte­wechsel nutze den Export/Import oben.</footer>
+</div>
+
+<script>
+const STORAGE_KEY = 'stundenzettel_entries_v1';
+const WAGE_KEY = 'stundenzettel_wage_v1';
+
+const MONTH_NAMES = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+const WEEKDAYS = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+
+function loadEntries(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  }catch(e){ return []; }
+}
+function saveEntries(entries){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+function loadWage(){
+  const raw = localStorage.getItem(WAGE_KEY);
+  return raw ? parseFloat(raw) : 20;
+}
+function saveWage(w){
+  localStorage.setItem(WAGE_KEY, String(w));
+}
+
+function fmtHours(h){
+  return h.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' Std.';
+}
+function fmtMoney(m){
+  return m.toLocaleString('de-DE', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €';
+}
+function fmtDateLong(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  const wd = WEEKDAYS[d.getDay()];
+  return wd + ', ' + d.getDate() + '. ' + MONTH_NAMES[d.getMonth()] + ' ' + d.getFullYear();
+}
+function fmtDateShort(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  return String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear();
+}
+
+function calcHours(start, end, breakMin){
+  if(!start || !end) return 0;
+  const [sh, sm] = start.split(':').map(Number);
+  const [eh, em] = end.split(':').map(Number);
+  let startMin = sh*60 + sm;
+  let endMin = eh*60 + em;
+  if(endMin <= startMin) endMin += 24*60; // über Mitternacht
+  let worked = endMin - startMin - (Number(breakMin) || 0);
+  if(worked < 0) worked = 0;
+  return worked / 60;
+}
+
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+// --- DOM refs ---
+const dateInput = document.getElementById('dateInput');
+const startInput = document.getElementById('startInput');
+const endInput = document.getElementById('endInput');
+const breakInput = document.getElementById('breakInput');
+const wageInput = document.getElementById('wageInput');
+const previewText = document.getElementById('previewText');
+const addBtn = document.getElementById('addBtn');
+const entriesContainer = document.getElementById('entriesContainer');
+const summaryStrip = document.getElementById('summaryStrip');
+const todayLabel = document.getElementById('todayLabel');
+
+let entries = loadEntries();
+let wage = loadWage();
+
+// init
+const today = new Date();
+dateInput.value = today.toISOString().slice(0,10);
+wageInput.value = wage;
+todayLabel.textContent = fmtDateLong(dateInput.value);
+
+function updatePreview(){
+  const h = calcHours(startInput.value, endInput.value, breakInput.value);
+  if(h > 0){
+    const money = h * (parseFloat(wageInput.value) || 0);
+    previewText.textContent = fmtHours(h) + '  →  ' + fmtMoney(money);
+  } else {
+    previewText.textContent = '';
+  }
+}
+[startInput, endInput, breakInput, wageInput].forEach(el => el.addEventListener('input', updatePreview));
+dateInput.addEventListener('change', () => { todayLabel.textContent = fmtDateLong(dateInput.value); });
+
+wageInput.addEventListener('change', () => {
+  wage = parseFloat(wageInput.value) || 0;
+  saveWage(wage);
+  render();
+});
+
+addBtn.addEventListener('click', () => {
+  if(!dateInput.value || !startInput.value || !endInput.value){
+    previewText.textContent = 'Bitte Datum, Beginn und Ende ausfüllen.';
+    previewText.style.color = '#9C4130';
+    return;
+  }
+  previewText.style.color = '';
+  const entry = {
+    id: uid(),
+    date: dateInput.value,
+    start: startInput.value,
+    end: endInput.value,
+    breakMin: Number(breakInput.value) || 0
+  };
+  entries.push(entry);
+  saveEntries(entries);
+  startInput.value = '';
+  endInput.value = '';
+  breakInput.value = 0;
+  previewText.textContent = '';
+  render();
+});
+
+function deleteEntry(id){
+  entries = entries.filter(e => e.id !== id);
+  saveEntries(entries);
+  render();
+}
+
+function render(){
+  // sort newest first
+  const sorted = [...entries].sort((a,b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+
+  // group by month
+  const groups = {};
+  sorted.forEach(e => {
+    const key = e.date.slice(0,7); // YYYY-MM
+    if(!groups[key]) groups[key] = [];
+    groups[key].push(e);
+  });
+
+  entriesContainer.innerHTML = '';
+  const monthKeys = Object.keys(groups).sort((a,b) => b.localeCompare(a));
+
+  if(monthKeys.length === 0){
+    entriesContainer.innerHTML = '<div class="empty">Noch keine Einträge. Trag oben deinen ersten Arbeitstag ein.</div>';
+  }
+
+  let totalHoursAll = 0, totalMoneyAll = 0;
+  let currentMonthKey = today.toISOString().slice(0,7);
+  let currentMonthHours = 0, currentMonthMoney = 0;
+
+  monthKeys.forEach(key => {
+    const [y, m] = key.split('-');
+    const monthLabel = MONTH_NAMES[parseInt(m,10)-1] + ' ' + y;
+    let monthHours = 0, monthMoney = 0;
+
+    const block = document.createElement('div');
+    block.className = 'month-block';
+
+    const title = document.createElement('div');
+    title.className = 'month-title';
+    const titleSpan = document.createElement('span');
+    titleSpan.textContent = monthLabel;
+    const totalSpan = document.createElement('span');
+    totalSpan.className = 'month-total';
+    title.appendChild(titleSpan);
+    title.appendChild(totalSpan);
+    block.appendChild(title);
+
+    groups[key].forEach(e => {
+      const h = calcHours(e.start, e.end, e.breakMin);
+      const money = h * wage;
+      monthHours += h;
+      monthMoney += money;
+
+      const row = document.createElement('div');
+      row.className = 'entry';
+      row.innerHTML = `
+        <div class="entry-left">
+          <div class="entry-date">${fmtDateShort(e.date)}</div>
+          <div class="entry-time">${e.start}–${e.end} Uhr · ${e.breakMin} Min. Pause · ${fmtHours(h)}</div>
+        </div>
+        <div class="entry-right">
+          <div class="entry-money">${fmtMoney(money)}</div>
+          <button class="del-btn" data-id="${e.id}" title="Eintrag löschen">✕</button>
+        </div>
+      `;
+      block.appendChild(row);
+    });
+
+    totalSpan.textContent = fmtHours(monthHours) + '  ·  ' + fmtMoney(monthMoney);
+    entriesContainer.appendChild(block);
+
+    totalHoursAll += monthHours;
+    totalMoneyAll += monthMoney;
+    if(key === currentMonthKey){
+      currentMonthHours = monthHours;
+      currentMonthMoney = monthMoney;
+    }
+  });
+
+  entriesContainer.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', () => deleteEntry(btn.dataset.id));
+  });
+
+  summaryStrip.innerHTML = `
+    <div class="summary-box">
+      <div class="num">${fmtHours(currentMonthHours)}</div>
+      <div class="lbl">Diesen Monat</div>
+    </div>
+    <div class="summary-box">
+      <div class="num">${fmtMoney(currentMonthMoney)}</div>
+      <div class="lbl">Diesen Monat</div>
+    </div>
+  `;
+}
+
+render();
+
+// --- Export / Import ---
+const exportBtn = document.getElementById('exportBtn');
+const importBtn = document.getElementById('importBtn');
+const importFile = document.getElementById('importFile');
+const importStatus = document.getElementById('importStatus');
+
+exportBtn.addEventListener('click', () => {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    wage: wage,
+    entries: entries
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0,10);
+  a.href = url;
+  a.download = `stundenzettel-backup-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+importBtn.addEventListener('click', () => importFile.click());
+
+importFile.addEventListener('change', () => {
+  const file = importFile.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const data = JSON.parse(reader.result);
+      if(!Array.isArray(data.entries)) throw new Error('Ungültiges Format');
+
+      // Merge: vorhandene IDs behalten, neue Einträge hinzufügen
+      const existingIds = new Set(entries.map(e => e.id));
+      let added = 0;
+      data.entries.forEach(e => {
+        if(e && e.id && e.date && e.start && e.end && !existingIds.has(e.id)){
+          entries.push(e);
+          existingIds.add(e.id);
+          added++;
+        }
+      });
+      saveEntries(entries);
+
+      if(typeof data.wage === 'number' && entries.length === added){
+        // nur übernehmen, wenn vorher keine eigenen Daten vorhanden waren
+        wage = data.wage;
+        wageInput.value = wage;
+        saveWage(wage);
+      }
+
+      importStatus.style.color = 'var(--loden-dark)';
+      importStatus.textContent = `${added} Einträge importiert.`;
+      render();
+    }catch(err){
+      importStatus.style.color = '#9C4130';
+      importStatus.textContent = 'Datei konnte nicht gelesen werden. Ist es eine gültige Export-Datei?';
+    }
+    importFile.value = '';
+  };
+  reader.readAsText(file);
+});
+</script>
+</body>
+</html>
